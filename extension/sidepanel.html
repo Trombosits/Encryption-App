@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Encrypted Drive</title>
+<style>
+  :root {
+    --paper:        oklch(0.975 0.006 145);
+    --surface:      oklch(1 0 0);
+    --ink:          oklch(0.24 0.020 155);
+    --ink-soft:     oklch(0.38 0.016 155);
+    --muted:        oklch(0.50 0.014 155);
+    --faint:        oklch(0.62 0.012 155);
+    --line:         oklch(0.905 0.008 155);
+    --line-strong:  oklch(0.84 0.010 155);
+    --accent:       oklch(0.52 0.105 158);
+    --accent-ink:   oklch(0.44 0.100 158);
+    --accent-fill:  oklch(0.46 0.098 158);
+    --accent-soft:  oklch(0.955 0.028 158);
+    --danger:       oklch(0.50 0.160 25);
+    --danger-soft:  oklch(0.965 0.030 25);
+    --warn:         oklch(0.46 0.110 75);
+    --warn-soft:    oklch(0.965 0.035 80);
+
+    --font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, "Cascadia Code", Menlo, Consolas, monospace;
+
+    --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 36px;
+    --r-sm: 6px; --r-md: 9px; --r-lg: 14px;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+
+  body {
+    background: var(--surface);
+    color: var(--ink);
+    font-family: var(--font-ui);
+    font-size: 14px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .panel {
+    width: 100%;
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    background: var(--surface);
+    overflow: hidden;
+  }
+
+  /* ---------- Header ---------- */
+  .app-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s3);
+    padding: var(--s3) var(--s4);
+    border-bottom: 1px solid var(--line);
+    flex: 0 0 auto;
+  }
+  .brand { display: flex; align-items: center; gap: var(--s2); min-width: 0; }
+  .brand-mark {
+    display: grid;
+    place-items: center;
+    width: 30px; height: 30px;
+    border-radius: var(--r-md);
+    background: var(--accent-soft);
+    color: var(--accent-ink);
+    flex: 0 0 auto;
+  }
+  .brand-name { font-weight: 600; letter-spacing: -0.01em; font-size: 14px; }
+  .brand-sub {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: var(--muted);
+    letter-spacing: 0.01em;
+  }
+
+  .account-btn {
+    appearance: none;
+    font: inherit;
+    display: flex; align-items: center; gap: var(--s2);
+    padding: 3px 8px 3px 3px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-sm);
+    background: var(--paper);
+    min-width: 0;
+    max-width: 176px;
+    cursor: pointer;
+  }
+  .account-btn[hidden] { display: none; }
+  .account-btn:hover { border-color: var(--line-strong); }
+  .avatar {
+    width: 22px; height: 22px; border-radius: 5px;
+    background: var(--accent-fill); color: #fff;
+    display: grid; place-items: center;
+    font-size: 11px; font-weight: 600;
+    flex: 0 0 auto;
+  }
+  .account-email {
+    font-size: 11.5px; color: var(--ink-soft);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+
+  /* Setup notice */
+  .setup-banner {
+    margin: var(--s3) var(--s4) 0;
+    padding: var(--s3);
+    border-radius: var(--r-sm);
+    background: var(--warn-soft);
+    color: var(--warn);
+    font-size: 12px;
+    line-height: 1.45;
+    display: flex;
+    flex-direction: column;
+    gap: var(--s2);
+  }
+  .setup-banner[hidden] { display: none; }
+  .ext-id-row {
+    display: flex;
+    align-items: center;
+    gap: var(--s2);
+    background: var(--surface);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--r-sm);
+    padding: 4px 6px 4px 8px;
+  }
+  .ext-id-row code {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--ink);
+    flex: 1 1 auto;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* ---------- Tabs ---------- */
+  .tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--s1);
+    padding: var(--s2) var(--s4) 0;
+    flex: 0 0 auto;
+  }
+  .tab {
+    appearance: none;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--muted);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    padding: var(--s2) 0;
+    border-radius: var(--r-sm);
+    cursor: pointer;
+    transition: background-color .18s ease, color .18s ease, border-color .18s ease;
+  }
+  .tab[aria-selected="true"] {
+    color: var(--ink);
+    background: var(--surface);
+    border-color: var(--line);
+    box-shadow: 0 1px 1px oklch(0.24 0.02 155 / 0.05);
+  }
+  .tab:hover:not([aria-selected="true"]) { color: var(--ink-soft); background: var(--paper); }
+
+  /* ---------- Body ---------- */
+  .views { flex: 1 1 auto; overflow-y: auto; }
+  .view { padding: var(--s4); display: flex; flex-direction: column; gap: var(--s4); }
+  .view[hidden] { display: none; }
+
+  .field { display: flex; flex-direction: column; gap: var(--s2); }
+  .label {
+    font-size: 12px; font-weight: 600; color: var(--ink-soft);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .hint { font-size: 11.5px; color: var(--muted); line-height: 1.4; margin: 0; }
+  .hint .mono { font-family: var(--font-mono); font-size: 11px; color: var(--ink-soft); }
+
+  input[type="text"], input[type="password"], input[type="search"] {
+    width: 100%;
+    font: inherit;
+    font-size: 13.5px;
+    color: var(--ink);
+    background: var(--surface);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--r-sm);
+    padding: 9px 11px;
+    transition: border-color .16s ease, box-shadow .16s ease;
+  }
+  input::placeholder { color: var(--faint); }
+  input:hover { border-color: var(--muted); }
+  input:focus-visible,
+  .tab:focus-visible,
+  button:focus-visible,
+  .dropzone:focus-visible,
+  a:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px oklch(0.52 0.105 158 / 0.14); }
+
+  .input-wrap { position: relative; }
+  .input-wrap input { padding-right: 42px; }
+  .ghost-icon {
+    position: absolute; top: 50%; right: 4px; transform: translateY(-50%);
+    width: 32px; height: 32px;
+    display: grid; place-items: center;
+    border: 0; background: transparent; color: var(--muted);
+    border-radius: var(--r-sm); cursor: pointer;
+  }
+  .ghost-icon:hover { color: var(--ink); background: var(--paper); }
+
+  /* Dropzone */
+  .dropzone {
+    display: flex; flex-direction: column; align-items: center; gap: var(--s2);
+    text-align: center;
+    padding: var(--s5) var(--s4);
+    border: 1.5px dashed var(--line-strong);
+    border-radius: var(--r-md);
+    background: var(--paper);
+    color: var(--ink-soft);
+    cursor: pointer;
+    transition: border-color .16s ease, background-color .16s ease;
+  }
+  .dropzone[hidden] { display: none; }
+  .dropzone:hover { border-color: var(--accent); background: var(--accent-soft); }
+  .dropzone .dz-icon { color: var(--accent-ink); }
+  .dz-title { font-weight: 600; font-size: 13px; color: var(--ink); }
+  .dz-sub { font-size: 11.5px; color: var(--muted); }
+
+  /* File row */
+  .file-row {
+    display: flex; align-items: center; gap: var(--s3);
+    padding: var(--s3);
+    border: 1px solid var(--line);
+    border-radius: var(--r-md);
+    background: var(--surface);
+  }
+  .file-row[hidden] { display: none; }
+  .file-ico {
+    width: 34px; height: 34px; flex: 0 0 auto;
+    border-radius: var(--r-sm);
+    background: var(--accent-soft); color: var(--accent-ink);
+    display: grid; place-items: center;
+  }
+  .file-info { min-width: 0; flex: 1 1 auto; }
+  .file-name {
+    font-size: 13px; font-weight: 600;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .file-meta { font-family: var(--font-mono); font-size: 11px; color: var(--muted); margin-top: 1px; }
+  .icon-btn {
+    appearance: none; border: 0; background: transparent; color: var(--muted);
+    width: 30px; height: 30px; border-radius: var(--r-sm);
+    display: grid; place-items: center; cursor: pointer; flex: 0 0 auto;
+  }
+  .icon-btn:hover { background: var(--paper); color: var(--ink); }
+  .icon-btn.danger:hover { background: var(--danger-soft); color: var(--danger); }
+
+  /* Spec */
+  .spec {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    row-gap: var(--s2);
+    padding: var(--s3) 0;
+    margin: var(--s4) 0 0;
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    font-size: 12px;
+  }
+  .spec[hidden] { display: none; }
+  .spec dt { color: var(--muted); }
+  .spec dd { margin: 0; font-family: var(--font-mono); font-size: 11.5px; color: var(--ink-soft); }
+
+  /* Buttons */
+  .btn {
+    appearance: none; font: inherit; font-size: 13px; font-weight: 600;
+    border-radius: var(--r-sm);
+    padding: 10px 14px;
+    cursor: pointer;
+    text-decoration: none;
+    border: 1px solid transparent;
+    display: inline-flex; align-items: center; justify-content: center; gap: var(--s2);
+    transition: background-color .16s ease, border-color .16s ease, color .16s ease, opacity .16s ease;
+  }
+  .btn[hidden] { display: none; }
+  .btn-primary { background: var(--accent-fill); color: #fff; width: 100%; }
+  .btn-primary:hover { background: oklch(0.41 0.095 158); }
+  .btn-primary:active { background: oklch(0.37 0.09 158); }
+  .btn-secondary {
+    background: var(--surface); color: var(--ink-soft);
+    border-color: var(--line-strong);
+  }
+  .btn-secondary:hover { background: var(--paper); color: var(--ink); }
+  .btn-sm { padding: 6px 10px; font-size: 12px; font-weight: 600; }
+  .btn[disabled] { opacity: 0.55; cursor: not-allowed; }
+
+  /* Banner */
+  .banner {
+    display: flex; gap: var(--s2);
+    padding: var(--s3);
+    border-radius: var(--r-sm);
+    font-size: 12.5px;
+    line-height: 1.4;
+    align-items: flex-start;
+    margin-top: var(--s3);
+  }
+  .banner svg { flex: 0 0 auto; margin-top: 1px; }
+  .banner-error { background: var(--danger-soft); color: var(--danger); }
+  .banner[hidden] { display: none; }
+
+  /* Progress */
+  .progress-wrap { display: flex; flex-direction: column; gap: var(--s3); }
+  .progress-wrap[hidden] { display: none; }
+  .progress-head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s2); }
+  .progress-label { font-size: 12.5px; font-weight: 600; }
+  .progress-pct { font-family: var(--font-mono); font-size: 11.5px; color: var(--muted); }
+  .bar { height: 7px; border-radius: 4px; background: var(--line); overflow: hidden; }
+  .bar > span {
+    display: block; height: 100%; width: 0;
+    background: var(--accent-fill);
+    border-radius: 4px;
+    transition: width .15s ease;
+  }
+  .progress-note { font-family: var(--font-mono); font-size: 11px; color: var(--muted); }
+
+  /* Success */
+  .result { display: flex; flex-direction: column; gap: var(--s3); align-items: flex-start; }
+  .result[hidden] { display: none; }
+  .result-mark {
+    width: 40px; height: 40px; border-radius: var(--r-md);
+    background: var(--accent-soft); color: var(--accent-ink);
+    display: grid; place-items: center;
+  }
+  .result h2 { margin: 0; font-size: 15px; letter-spacing: -0.01em; }
+  .result p { margin: 0; font-size: 12.5px; color: var(--muted); }
+  .result .file-name { white-space: normal; word-break: break-word; }
+  .result-actions { display: flex; gap: var(--s2); width: 100%; }
+  .result-actions .btn { flex: 1 1 0; }
+
+  /* Berkas view */
+  .toolbar-row { display: flex; gap: var(--s2); align-items: center; }
+  .toolbar-row input[type="search"] { flex: 1 1 auto; }
+  .list-head {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: var(--s2);
+  }
+  .list-title { font-size: 13px; font-weight: 600; }
+  .count-chip {
+    font-family: var(--font-mono); font-size: 11px;
+    color: var(--ink-soft); background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: var(--r-sm); padding: 1px 7px;
+  }
+  .file-list { display: flex; flex-direction: column; border-top: 1px solid var(--line); }
+  .file-list[hidden] { display: none; }
+  .row {
+    display: flex; align-items: center; gap: var(--s2);
+    padding: var(--s3) 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .row-main { flex: 1 1 auto; min-width: 0; }
+  .row-name {
+    font-size: 13px; font-weight: 500;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .row-meta {
+    font-family: var(--font-mono); font-size: 10.5px; color: var(--muted);
+    margin-top: 2px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap;
+  }
+  .dot { width: 3px; height: 3px; border-radius: 50%; background: var(--faint); }
+
+  .decrypt-panel {
+    display: flex; flex-direction: column; gap: var(--s2);
+    padding: var(--s3);
+    background: var(--paper);
+    border-bottom: 1px solid var(--line);
+  }
+  .decrypt-panel[hidden] { display: none; }
+  .decrypt-actions { display: flex; gap: var(--s2); }
+  .decrypt-actions .btn { flex: 1 1 0; }
+
+  /* Empty state */
+  .empty {
+    display: flex; flex-direction: column; align-items: center; text-align: center;
+    gap: var(--s2);
+    padding: var(--s6) var(--s4);
+    color: var(--muted);
+  }
+  .empty[hidden] { display: none; }
+  .empty .empty-mark {
+    width: 44px; height: 44px; border-radius: var(--r-md);
+    background: var(--paper); border: 1px solid var(--line);
+    color: var(--muted); display: grid; place-items: center;
+    margin-bottom: var(--s1);
+  }
+  .empty h2 { margin: 0; font-size: 14px; color: var(--ink); }
+  .empty p { margin: 0; font-size: 12.5px; max-width: 30ch; }
+  .empty .btn { margin-top: var(--s2); }
+
+  /* Footer */
+  .app-footer {
+    flex: 0 0 auto;
+    padding: var(--s2) var(--s4) var(--s3);
+    border-top: 1px solid var(--line);
+    display: flex; align-items: center; justify-content: space-between;
+    gap: var(--s2);
+    font-size: 11px; color: var(--muted);
+  }
+  .app-footer .scope { display: flex; align-items: center; gap: 6px; }
+  .mono { font-family: var(--font-mono); }
+
+  .visually-hidden {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+  }
+</style>
+</head>
+<body>
+
+<main class="panel" aria-label="Encrypted Drive">
+
+  <header class="app-header">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+      </span>
+      <div>
+        <div class="brand-name">Encrypted Drive</div>
+        <div class="brand-sub">aes-256-gcm · argon2id</div>
+      </div>
+    </div>
+
+    <button type="button" class="btn btn-secondary btn-sm" id="signin-btn">Masuk Drive</button>
+    <button type="button" class="account-btn" id="account-btn" title="Klik untuk keluar dari akun Google" hidden>
+      <span class="avatar" id="account-avatar" aria-hidden="true">G</span>
+      <span class="account-email" id="account-email">—</span>
+    </button>
+  </header>
+
+  <div class="setup-banner" id="oauth-setup-banner" hidden>
+    <span><strong>OAuth Client ID belum diisi.</strong> Masukkan <code>client_id</code> (Chrome Extension) ke <code>manifest.json</code> menggunakan Extension ID ini:</span>
+    <div class="ext-id-row">
+      <code id="ext-id-code">—</code>
+      <button type="button" class="btn btn-secondary btn-sm" id="copy-ext-id">Salin ID</button>
+    </div>
+  </div>
+
+  <div class="tabs" role="tablist" aria-label="Bagian">
+    <button class="tab" id="tab-upload" role="tab" aria-selected="true" aria-controls="view-upload">Unggah</button>
+    <button class="tab" id="tab-files" role="tab" aria-selected="false" aria-controls="view-files">Berkas</button>
+  </div>
+
+  <div class="views">
+
+    <!-- ============ VIEW: UNGGAH ============ -->
+    <section class="view" id="view-upload" role="tabpanel" aria-labelledby="tab-upload">
+
+      <form id="upload-form" novalidate>
+        <div class="field">
+          <label class="label" for="file-input">Berkas yang dienkripsi</label>
+
+          <div class="dropzone" id="dropzone" role="button" tabindex="0" aria-describedby="dz-help">
+            <span class="dz-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M5 20h14"/></svg>
+            </span>
+            <span class="dz-title">Pilih berkas atau seret ke sini</span>
+            <span class="dz-sub" id="dz-help">PDF, gambar, video, arsip · tanpa batas tipe</span>
+          </div>
+          <input id="file-input" type="file" class="visually-hidden" />
+
+          <div class="file-row" id="selected-file" hidden>
+            <span class="file-ico" aria-hidden="true">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3v5h5"/><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/></svg>
+            </span>
+            <div class="file-info">
+              <div class="file-name" id="sel-name">—</div>
+              <div class="file-meta" id="sel-meta">—</div>
+            </div>
+            <button type="button" class="icon-btn" id="clear-file" aria-label="Hapus berkas terpilih">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="field" style="margin-top:16px">
+          <label class="label" for="password">Password enkripsi</label>
+          <div class="input-wrap">
+            <input id="password" type="password" autocomplete="new-password" placeholder="Masukkan password" aria-describedby="pw-help" />
+            <button type="button" class="ghost-icon" id="toggle-pw" aria-label="Tampilkan password" aria-pressed="false">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+          <p class="hint" id="pw-help">Kunci diturunkan dengan <span class="mono">Argon2id</span> dan hanya ada di memori. Tidak disimpan, tidak dikirim.</p>
+        </div>
+
+        <div class="banner banner-error" id="upload-error" role="alert" hidden>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>
+          <span id="upload-error-text"></span>
+        </div>
+
+        <dl class="spec" id="spec" hidden>
+          <dt>Format</dt>          <dd>chunked v1</dd>
+          <dt>Chunk</dt>           <dd id="spec-chunk">1.00 MiB</dd>
+          <dt>Jumlah chunk</dt>    <dd id="spec-count">—</dd>
+          <dt>Cipher</dt>          <dd>aes-256-gcm</dd>
+        </dl>
+
+        <button type="submit" class="btn btn-primary" id="upload-btn" style="margin-top:16px">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+          Enkripsi &amp; unggah
+        </button>
+      </form>
+
+      <!-- Progress -->
+      <div class="progress-wrap" id="progress" hidden aria-live="polite">
+        <div class="progress-head">
+          <span class="progress-label" id="progress-label">Menyiapkan…</span>
+          <span class="progress-pct" id="progress-pct">0%</span>
+        </div>
+        <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress-bar">
+          <span id="progress-fill"></span>
+        </div>
+        <div class="progress-note" id="progress-note">chunk 0/0 · 0 B</div>
+      </div>
+
+      <!-- Success -->
+      <div class="result" id="success" hidden>
+        <span class="result-mark" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+        </span>
+        <h2>Berkas terenkripsi dan terunggah</h2>
+        <p>Tersimpan di Google Drive sebagai berkas terenkripsi (<span class="mono">.enc</span>).</p>
+        <div class="file-row" style="width:100%">
+          <span class="file-ico" aria-hidden="true">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+          </span>
+          <div class="file-info">
+            <div class="file-name" id="success-name">—</div>
+            <div class="file-meta" id="success-meta">—</div>
+          </div>
+        </div>
+        <div class="result-actions">
+          <button type="button" class="btn btn-secondary" id="upload-another">Unggah lagi</button>
+          <a class="btn btn-secondary" id="open-in-drive" href="https://drive.google.com" target="_blank" rel="noopener noreferrer">Buka di Drive</a>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ============ VIEW: BERKAS ============ -->
+    <section class="view" id="view-files" role="tabpanel" aria-labelledby="tab-files" hidden>
+
+      <div class="toolbar-row">
+        <label class="visually-hidden" for="search">Cari berkas</label>
+        <input id="search" type="search" placeholder="Cari nama berkas di Drive" />
+        <button type="button" class="btn btn-secondary btn-sm" id="refresh-btn" title="Muat ulang dari Google Drive">Segarkan</button>
+      </div>
+
+      <div class="list-head">
+        <span class="list-title">Berkas terenkripsi di Drive</span>
+        <span class="count-chip" id="file-count">0 berkas</span>
+      </div>
+
+      <div class="banner banner-error" id="files-error" role="alert" hidden>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>
+        <span id="files-error-text"></span>
+      </div>
+
+      <div class="file-list" id="file-list" hidden></div>
+
+      <div class="empty" id="files-empty">
+        <span class="empty-mark" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+        </span>
+        <h2 id="empty-title">Belum ada berkas terenkripsi</h2>
+        <p id="empty-desc">Berkas yang Anda unggah lewat extension akan muncul di sini, siap diunduh dan didekripsi.</p>
+        <button type="button" class="btn btn-secondary btn-sm" id="empty-goto-upload">Unggah berkas</button>
+      </div>
+
+    </section>
+
+  </div>
+
+  <footer class="app-footer">
+    <span class="scope">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v4h1"/></svg>
+      Akses: <span class="mono">drive.file</span>
+    </span>
+    <span class="mono">Google Drive v3</span>
+  </footer>
+
+</main>
+
+<script type="module" src="sidepanel.js"></script>
+</body>
+</html>
