@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SecureDrive</title><link rel="stylesheet" href="popup.css">
+</head>
+<body>
+<svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
+<symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></symbol>
+<symbol id="i-unlock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 7.8-1M12 15v2"/></symbol>
+<symbol id="i-drive" viewBox="0 0 24 24"><path d="M9 3h6l7 12-3 5H5l-3-5L9 3Zm0 0 7 12M2 15h20M15 3 8 15"/></symbol>
+<symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></symbol>
+<symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v13m-5-5 5 5 5-5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></symbol>
+<symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M9 13h6m-6 4h6"/></symbol>
+<symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="i-eye-off" viewBox="0 0 24 24"><path d="m3 3 18 18M10 5.2A10 10 0 0 1 12 5c6 0 10 7 10 7a17 17 0 0 1-3 3.7M6 6.5A19 19 0 0 0 2 12s4 7 10 7a10 10 0 0 0 4-.9"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></symbol>
+<symbol id="i-device" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/></symbol>
+<symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+<symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 8 9 8 9s8-4 8-9V6z"/><path d="m8 12 3 3 5-6"/></symbol>
+<symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7"/></symbol>
+</defs></svg>
+<main class="popup" aria-label="SecureDrive">
+<header class="header"><div class="brand"><span class="brand-icon"><svg><use href="#i-lock"/></svg></span><div><h1>Secure<span>Drive</span></h1><p>Privasi dalam kendali Anda.</p></div></div><span class="version">v1.0</span></header>
+<div class="connection"><svg class="drive-icon"><use href="#i-drive"/></svg><div class="connection-text"><strong>Google Drive</strong><span id="account-text">Akun belum terhubung</span></div><button type="button" id="connection-toggle" class="connection-button" aria-pressed="false"><span class="status-dot"></span><span id="connection-label">Hubungkan</span></button></div>
+<nav class="tabs" role="tablist" aria-label="Operasi berkas"><button class="tab" id="tab-encrypt" role="tab" aria-selected="true" aria-controls="encrypt-view"><svg><use href="#i-lock"/></svg>Enkripsi</button><button class="tab" id="tab-decrypt" role="tab" aria-selected="false" aria-controls="decrypt-view" tabindex="-1"><svg><use href="#i-unlock"/></svg>Dekripsi</button></nav>
+<div class="content" id="content">
+<section id="encrypt-view" role="tabpanel" aria-labelledby="tab-encrypt">
+<div class="intro"><div class="eyebrow">01 / ENKRIPSI</div><h2>Amankan berkas Anda.</h2><p>Enkripsi di perangkat, lalu unggah otomatis ke Drive.</p></div>
+<form id="encrypt-form" novalidate>
+<div class="field"><label for="encrypt-file">Berkas asli</label><input class="visually-hidden" id="encrypt-file" type="file"><button type="button" class="dropzone" id="encrypt-drop"><span class="drop-icon"><svg><use href="#i-upload"/></svg></span><strong>Pilih atau seret berkas</strong><small>Dokumen, gambar, video, atau lainnya</small></button><div class="selected-file" id="encrypt-selected" hidden><span class="file-icon"><svg><use href="#i-file"/></svg></span><div class="file-text"><strong id="encrypt-name"></strong><small id="encrypt-size"></small></div><button type="button" class="icon-button" id="encrypt-clear" aria-label="Hapus berkas"><svg><use href="#i-x"/></svg></button></div></div>
+<div class="field"><label for="encrypt-password">Password enkripsi</label><div class="password"><input id="encrypt-password" type="password" placeholder="Buat password yang kuat" autocomplete="new-password"><button type="button" class="icon-button visibility" data-password="encrypt-password" aria-label="Tampilkan password" aria-pressed="false"><svg><use href="#i-eye"/></svg></button></div><small class="hint">Gunakan password unik dan simpan dengan aman.</small></div>
+<details class="technical" id="technical" hidden><summary>Detail teknis <span id="chunk-summary"></span></summary><div class="technical-grid"><span>Format (referensi)</span><b>chunked v1</b><span>Ukuran chunk (referensi)</span><b>1 MiB</b><span>Jumlah chunk (estimasi)</span><b id="chunk-count">—</b></div></details>
+<div class="destination"><svg><use href="#i-drive"/></svg><span>Tujuan otomatis</span><strong>Google Drive</strong></div>
+<div class="feedback" id="encrypt-error" role="alert" hidden></div>
+<button type="submit" class="primary"><svg><use href="#i-lock"/></svg>Enkripsi &amp; unggah<svg class="action-arrow"><use href="#i-arrow"/></svg></button>
+</form>
+</section>
+<section id="decrypt-view" role="tabpanel" aria-labelledby="tab-decrypt" hidden>
+<div class="intro"><div class="eyebrow">02 / DEKRIPSI</div><h2>Buka berkas terenkripsi.</h2><p>Pilih sumber dan masukkan password asli.</p></div>
+<form id="decrypt-form" novalidate>
+<div class="field"><label>Sumber berkas</label><div class="sources" role="group" aria-label="Sumber berkas"><button type="button" class="source" data-source="drive" aria-pressed="true"><svg><use href="#i-drive"/></svg>Google Drive</button><button type="button" class="source" data-source="local" aria-pressed="false"><svg><use href="#i-device"/></svg>Perangkat</button></div></div>
+<div id="drive-source" class="field"><div class="list-heading"><label for="search">Berkas terenkripsi</label><span id="file-count">0 berkas</span></div><div class="search"><svg><use href="#i-search"/></svg><input type="search" id="search" placeholder="Cari nama berkas" autocomplete="off"></div><div class="file-list" id="file-list" role="radiogroup" aria-label="Berkas Google Drive"></div><div class="empty" id="empty" hidden></div></div>
+<div id="local-source" class="field" hidden><label for="decrypt-file">Berkas terenkripsi lokal</label><input class="visually-hidden" id="decrypt-file" type="file" accept=".enc"><button type="button" class="dropzone" id="decrypt-drop"><span class="drop-icon"><svg><use href="#i-upload"/></svg></span><strong>Pilih atau seret berkas .enc</strong><small>Ambil dari perangkat Anda</small></button><div class="selected-file" id="decrypt-selected" hidden><span class="file-icon"><svg><use href="#i-lock"/></svg></span><div class="file-text"><strong id="decrypt-name"></strong><small id="decrypt-size"></small></div><button type="button" class="icon-button" id="decrypt-clear" aria-label="Hapus berkas"><svg><use href="#i-x"/></svg></button></div></div>
+<div class="field"><label for="decrypt-password">Password dekripsi</label><div class="password"><input id="decrypt-password" type="password" placeholder="Masukkan password asli" autocomplete="off"><button type="button" class="icon-button visibility" data-password="decrypt-password" aria-label="Tampilkan password" aria-pressed="false"><svg><use href="#i-eye"/></svg></button></div></div>
+<div class="destination"><svg><use href="#i-download"/></svg><span>Hasil dekripsi</span><strong>Unduhan perangkat</strong></div>
+<div class="feedback" id="decrypt-error" role="alert" hidden></div>
+<button type="submit" class="primary"><svg><use href="#i-unlock"/></svg>Dekripsi berkas<svg class="action-arrow"><use href="#i-arrow"/></svg></button>
+</form></section>
+<section id="operation" class="operation" hidden aria-live="polite"><div class="operation-inner"><span class="operation-icon" id="operation-icon"><svg><use href="#i-lock"/></svg></span><div class="eyebrow" id="operation-kicker">PROSES</div><h2 id="operation-title"></h2><p id="operation-description"></p><div class="progress-box" id="progress-box"><div class="list-heading"><span id="progress-label">Menyiapkan</span><strong id="progress-value">0%</strong></div><progress id="progress" max="100" value="0"></progress></div><div class="result-file" id="result-file" hidden><span class="file-icon"><svg><use href="#i-file"/></svg></span><div class="file-text"><strong id="result-name"></strong><small id="result-meta"></small></div></div><div id="result-actions" class="result-actions" hidden><button type="button" id="result-main" class="primary"></button><button type="button" id="result-back" class="secondary">Kembali</button></div><div class="feedback" id="result-notice" hidden role="status"></div></div></section>
+</div>
+<footer class="footer"><div class="security"><svg><use href="#i-shield"/></svg><span>AES-256-GCM <span class="sep">/</span> Argon2id</span></div><span class="footer-note" title="Enkripsi dan dekripsi berjalan lokal di perangkat; password tidak pernah dikirim">Enkripsi lokal</span></footer>
+</main><script type="module" src="adapter.js"></script><script type="module" src="popup.js"></script>
+</body></html>
