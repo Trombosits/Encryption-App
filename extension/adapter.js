@@ -216,7 +216,7 @@ async function decrypt({ source, file, password, onProgress }) {
   const name =
     source === "drive"
       ? file.name
-      : file.name.replace(/\.enc$/i, "") || "hasil-dekripsi";
+      : file.name || "hasil-dekripsi";
 
   const typedBlob = new Blob([plainBlob], { type: mime });
   const id = `result-${resultSeq++}`;

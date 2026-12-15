@@ -278,7 +278,7 @@ function finish(kind, result) {
       : "Berkas berhasil didekripsi.";
   $("operation-description").textContent =
     kind === "encrypt"
-      ? "Berkas tersimpan di Google Drive dalam format terenkripsi (.enc)."
+      ? "Berkas tersimpan di Google Drive dalam format terenkripsi."
       : "Autentikasi GCM berhasil — isi berkas utuh dan password benar.";
   $("progress-box").hidden = true;
   $("result-file").hidden = false;

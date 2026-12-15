@@ -142,7 +142,7 @@ export async function uploadEncryptedBlob(
   let token = await getAuthToken({ interactive: true });
 
   const metadata = {
-    name: `${originalName}.enc`,
+    name: originalName,
     mimeType: "application/octet-stream",
     appProperties: buildSafeAppProperties({ originalName, originalMime, plainSize }),
   };
@@ -219,7 +219,7 @@ export async function listEncryptedFiles({ interactive = false } = {}) {
   return (data.files || []).map((f) => ({
     id: f.id,
     driveName: f.name,
-    name: f.appProperties?.origName || f.name.replace(/\.enc$/i, ""),
+    name: f.appProperties?.origName || f.name,
     mime: f.appProperties?.mime || "application/octet-stream",
     encryptedSize: Number(f.size || 0),
     plainSize: Number(f.appProperties?.plainSize || 0),

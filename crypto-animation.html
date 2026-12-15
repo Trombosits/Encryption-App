@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Animasi Cara Kerja Enkripsi — crypto.js</title>
+<style>
+  :root {
+    --bg: #0b1210;
+    --surface: #111b17;
+    --surface-2: #16241f;
+    --border: #233830;
+    --text: #eef5f1;
+    --muted: #98afa4;
+    --accent: #34d399;
+    --accent-dim: rgba(52, 211, 153, 0.14);
+    --blue: #60a5fa;
+    --amber: #fbbf24;
+    --danger: #f87171;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --ui: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--ui);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .app {
+    min-height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    gap: 16px;
+  }
+
+  /* 16:9 Stage (cocok untuk screen recording) */
+  .stage {
+    width: min(960px, 100%);
+    aspect-ratio: 16 / 9;
+    background: radial-gradient(circle at 20% 15%, #162922 0%, var(--surface) 55%, #0d1512 100%);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .stage-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 26px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    z-index: 2;
+  }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--accent);
+    background: var(--accent-dim);
+    border: 1px solid rgba(52, 211, 153, 0.28);
+    padding: 5px 11px;
+    border-radius: 999px;
+  }
+  .badge-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--accent);
+    animation: pulse 1.6s infinite ease-in-out;
+  }
+  .step-counter {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  /* Scene container */
+  .scenes {
+    flex: 1;
+    position: relative;
+    padding: 24px 36px;
+  }
+  .scene {
+    position: absolute;
+    inset: 24px 36px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 22px;
+    opacity: 0;
+    transform: translateY(14px) scale(0.985);
+    pointer-events: none;
+    transition: opacity 0.45s ease, transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .scene.active {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    pointer-events: auto;
+  }
+
+  .scene-title {
+    margin: 0;
+    font-size: clamp(20px, 2.5vw, 28px);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    text-align: center;
+  }
+  .scene-title span { color: var(--accent); }
+
+  /* Visual boxes */
+  .flow {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    width: 100%;
+  }
+
+  .card {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px 20px;
+    min-width: 155px;
+    text-align: center;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+  }
+  .card.highlight {
+    border-color: rgba(52, 211, 153, 0.55);
+    box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.1), 0 10px 28px rgba(0, 0, 0, 0.3);
+  }
+  .card.warn {
+    border-color: rgba(251, 191, 36, 0.5);
+  }
+  .card.danger {
+    border-color: rgba(248, 113, 113, 0.55);
+  }
+  .card-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 6px;
+  }
+  .card-val {
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .card-sub {
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: var(--accent);
+    margin-top: 4px;
+  }
+
+  .arrow {
+    font-family: var(--mono);
+    font-size: 22px;
+    color: var(--accent);
+    opacity: 0.85;
+    animation: slideRight 1.4s infinite ease-in-out;
+  }
+
+  /* Scene 2: Argon2 lanes */
+  .lanes {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .lane {
+    height: 10px;
+    border-radius: 99px;
+    background: rgba(255, 255, 255, 0.08);
+    overflow: hidden;
+    position: relative;
+  }
+  .lane::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    transform: translateX(-100%);
+  }
+  .scene.active .lane::after {
+    animation: sweep 1.3s infinite ease-in-out;
+  }
+  .scene.active .lane:nth-child(2)::after { animation-delay: 0.15s; }
+  .scene.active .lane:nth-child(3)::after { animation-delay: 0.3s; }
+  .scene.active .lane:nth-child(4)::after { animation-delay: 0.45s; }
+
+  /* Scene 3: Chunks */
+  .chunk-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(170px, 1fr));
+    gap: 14px;
+    width: 100%;
+    max-width: 760px;
+  }
+  .chunk-box {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  .scene.active .chunk-box {
+    animation: popIn 0.5s forwards ease-out;
+  }
+  .scene.active .chunk-box:nth-child(1) { animation-delay: 0.2s; }
+  .scene.active .chunk-box:nth-child(2) { animation-delay: 0.55s; }
+  .scene.active .chunk-box:nth-child(3) { animation-delay: 0.9s; }
+  .pill {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 3px 7px;
+    border-radius: 6px;
+    background: rgba(96, 165, 250, 0.14);
+    color: var(--blue);
+    margin-top: 6px;
+  }
+
+  /* Argon2id Memory Matrix (Scene 2) */
+  .argon-wrap {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    width: 100%;
+    flex-wrap: wrap;
+  }
+  .matrix-card {
+    background: var(--surface-2);
+    border: 1px solid rgba(52, 211, 153, 0.5);
+    border-radius: 14px;
+    padding: 14px 18px;
+    width: 380px;
+    box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.08), 0 10px 28px rgba(0, 0, 0, 0.35);
+  }
+  .matrix-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+  .iter-pill {
+    color: var(--amber);
+    background: rgba(251, 191, 36, 0.14);
+    border: 1px solid rgba(251, 191, 36, 0.35);
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-weight: 600;
+  }
+  .matrix-grid {
+    display: grid;
+    grid-template-columns: 46px repeat(8, 1fr);
+    gap: 5px;
+    align-items: center;
+  }
+  .lane-lbl {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    color: var(--muted);
+  }
+  .mcell {
+    height: 16px;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+  }
+  .mcell.filled {
+    background: rgba(52, 211, 153, 0.28);
+    border-color: rgba(52, 211, 153, 0.55);
+  }
+  .mcell.active-mix {
+    background: var(--accent);
+    border-color: #a7f3d0;
+    transform: scale(1.08);
+  }
+  .matrix-foot {
+    margin-top: 10px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    display: flex;
+    justify-content: space-between;
+  }
+
+  /* AES-256-GCM Dual Pipeline (Scene 4) */
+  .gcm-diagram {
+    width: 100%;
+    max-width: 820px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .gcm-lane {
+    display: grid;
+    grid-template-columns: 185px 28px 1fr 28px 185px;
+    align-items: center;
+    gap: 8px;
+    background: rgba(255, 255, 255, 0.025);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 14px;
+  }
+  .gcm-box {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    text-align: center;
+  }
+  .gcm-box.ctr { border-color: rgba(96, 165, 250, 0.55); }
+  .gcm-box.ghash { border-color: rgba(251, 191, 36, 0.55); }
+  .gcm-box.out { border-color: rgba(52, 211, 153, 0.6); }
+  .gcm-title {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 3px;
+  }
+  .gcm-main {
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .gcm-sub {
+    font-family: var(--mono);
+    font-size: 11px;
+    margin-top: 3px;
+  }
+  .xor-badge {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: rgba(96, 165, 250, 0.16);
+    color: var(--blue);
+    margin-top: 4px;
+  }
+  .tag-badge {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: rgba(251, 191, 36, 0.16);
+    color: var(--amber);
+    margin-top: 4px;
+  }
+  .scene.active .gcm-lane:nth-child(1) {
+    animation: popIn 0.45s 0.15s both ease-out;
+  }
+  .scene.active .gcm-lane:nth-child(2) {
+    animation: popIn 0.45s 0.55s both ease-out;
+  }
+
+  /* Scene 5: Binary layout */
+  .binary-bar {
+    display: flex;
+    width: 100%;
+    max-width: 820px;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    font-family: var(--mono);
+    font-size: 12px;
+  }
+  .seg {
+    padding: 16px 12px;
+    text-align: center;
+    border-right: 1px solid var(--border);
+  }
+  .seg:last-child { border-right: 0; }
+  .seg-header { background: rgba(251, 191, 36, 0.13); color: var(--amber); flex: 1.1; }
+  .seg-chunk { background: rgba(52, 211, 153, 0.12); color: var(--text); flex: 1.5; }
+  .seg-tag { color: var(--accent); font-size: 11px; display: block; margin-top: 4px; }
+
+  .aad-note {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--danger);
+    background: rgba(248, 113, 113, 0.1);
+    border: 1px solid rgba(248, 113, 113, 0.35);
+    padding: 10px 16px;
+    border-radius: 10px;
+  }
+
+  /* Subtitle / Narration bar */
+  .subtitle-wrap {
+    padding: 14px 28px 18px;
+    background: rgba(7, 12, 10, 0.72);
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+    text-align: center;
+    z-index: 2;
+  }
+  .subtitle {
+    margin: 0 auto;
+    max-width: 72ch;
+    font-size: 14.5px;
+    line-height: 1.5;
+    color: #dbe8e1;
+  }
+  .progress-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 4px;
+    background: rgba(255, 255, 255, 0.08);
+  }
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.12s linear;
+  }
+
+  /* Controls */
+  .controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  button {
+    appearance: none;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 9px 15px;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+  }
+  button:hover {
+    background: #1d2f28;
+    border-color: var(--accent);
+  }
+  button.primary {
+    background: var(--accent);
+    color: #062116;
+    border-color: var(--accent);
+  }
+  button.primary:hover {
+    background: #4ade80;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.45; transform: scale(0.8); }
+  }
+  @keyframes slideRight {
+    0%, 100% { transform: translateX(0); }
+    50% { transform: translateX(5px); }
+  }
+  @keyframes sweep {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(100%); }
+  }
+  @keyframes popIn {
+    to { opacity: 1; transform: translateY(0); }
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div class="stage">
+    <div class="stage-top">
+      <div class="badge"><span class="badge-dot"></span>SecureDrive · crypto.js</div>
+      <div class="step-counter" id="step-counter">Adegan 1 / 5</div>
+    </div>
+
+    <div class="scenes">
+
+      <!-- SCENE 1 -->
+      <section class="scene active" data-duration="7500" data-subtitle="Semua enkripsi terjadi langsung di browser (client-side). Google Drive hanya menerima file terenkripsi, bukan file asli atau password Anda.">
+        <h1 class="scene-title">Enkripsi <span>Client-Side</span> Sebelum Upload</h1>
+        <div class="flow">
+          <div class="card">
+            <div class="card-label">Input Berkas</div>
+            <div class="card-val">dokumen.pdf</div>
+            <div class="card-sub">Plaintext asli</div>
+          </div>
+          <div class="card">
+            <div class="card-label">Kunci Pengguna</div>
+            <div class="card-val">••••••••••••</div>
+            <div class="card-sub">Hanya di RAM</div>
+          </div>
+          <span class="arrow">→</span>
+          <div class="card highlight">
+            <div class="card-label">Browser Worker</div>
+            <div class="card-val">crypto.js</div>
+            <div class="card-sub">Enkripsi lokal</div>
+          </div>
+          <span class="arrow">→</span>
+          <div class="card">
+            <div class="card-label">Google Drive</div>
+            <div class="card-val">dokumen.pdf.enc</div>
+            <div class="card-sub">Data acak aman</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SCENE 2: ARGON2ID VISUALIZATION -->
+      <section class="scene" id="scene-argon2" data-duration="10500" data-subtitle="Argon2id mengisi matriks memori 64 MB di 4 jalur (lanes) lalu mencampurnya sebanyak 3 iterasi. Karena butuh RAM besar, serangan brute-force lewat GPU menjadi sangat mahal.">
+        <h1 class="scene-title">Cara Kerja <span>Argon2id</span> (Memory-Hard KDF)</h1>
+        <div class="argon-wrap">
+          <div class="card" style="min-width: 165px;">
+            <div class="card-label">Input</div>
+            <div class="card-val">Password + Salt</div>
+            <div class="card-sub">Salt 16 byte acak</div>
+          </div>
+          <span class="arrow">→</span>
+          <div class="matrix-card">
+            <div class="matrix-head">
+              <span>MEMORI ARGON2ID (64 MB)</span>
+              <span class="iter-pill" id="argon-iter">Iterasi 1 / 3</span>
+            </div>
+            <div class="matrix-grid" id="argon-matrix"></div>
+            <div class="matrix-foot">
+              <span>ARGON2_PARALLELISM = 4</span>
+              <span>ARGON2_ITERATIONS = 3</span>
+            </div>
+          </div>
+          <span class="arrow">→</span>
+          <div class="card highlight" style="min-width: 165px;">
+            <div class="card-label">Output</div>
+            <div class="card-val">Kunci AES-256</div>
+            <div class="card-sub">32 Byte (256-bit)</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SCENE 3: CHUNKING & NONCE -->
+      <section class="scene" data-duration="9000" data-subtitle="File dipotong per 1 MiB agar hemat RAM. Setiap chunk mendapat Nonce 12 byte unik dari gabungan noncePrefix acak (8B) dan nomor urut chunk (4B).">
+        <h1 class="scene-title">Potong per <span>1 MiB</span> &amp; Nonce Unik</h1>
+        <div class="chunk-grid">
+          <div class="chunk-box">
+            <div class="card-label">Chunk #0</div>
+            <div class="card-val">1.00 MiB</div>
+            <div class="pill">Nonce: prefix || 0</div>
+          </div>
+          <div class="chunk-box">
+            <div class="card-label">Chunk #1</div>
+            <div class="card-val">1.00 MiB</div>
+            <div class="pill">Nonce: prefix || 1</div>
+          </div>
+          <div class="chunk-box">
+            <div class="card-label">Chunk #2 (Final)</div>
+            <div class="card-val">Sisa Berkas</div>
+            <div class="pill">Nonce: prefix || 2</div>
+          </div>
+        </div>
+        <div class="card highlight" style="padding: 12px 22px;">
+          <div class="card-val" style="font-size: 14px;">Setiap potongan diproses satu per satu oleh Web Crypto API (AES-256-GCM)</div>
+        </div>
+      </section>
+
+      <!-- SCENE 4: AES-256-GCM VISUALIZATION -->
+      <section class="scene" data-duration="11000" data-subtitle="AES-256-GCM bekerja dalam dua jalur: (1) AES-CTR mengacak data menjadi Ciphertext agar rahasia, dan (2) GHASH menghitung Tag 16 byte dari AAD + Ciphertext untuk mendeteksi manipulasi.">
+        <h1 class="scene-title">Cara Kerja <span>AES-256-GCM</span> (Enkripsi + Autentikasi)</h1>
+        <div class="gcm-diagram">
+          <div class="gcm-lane">
+            <div class="gcm-box ctr">
+              <div class="gcm-title">1. Kerahasiaan (CTR)</div>
+              <div class="gcm-main">Key (256b) + Nonce</div>
+              <div class="gcm-sub" style="color: var(--blue);">Counter 0, 1, 2…</div>
+            </div>
+            <span class="arrow">→</span>
+            <div class="gcm-box ctr">
+              <div class="gcm-title">AES-256 Block Cipher</div>
+              <div class="gcm-main">Keystream ⊕ Plaintext</div>
+              <span class="xor-badge">Mengacak isi chunk</span>
+            </div>
+            <span class="arrow">→</span>
+            <div class="gcm-box out">
+              <div class="gcm-title">Output Data</div>
+              <div class="gcm-main">Ciphertext</div>
+              <div class="gcm-sub" style="color: var(--accent);">Data terenkripsi</div>
+            </div>
+          </div>
+
+          <div class="gcm-lane">
+            <div class="gcm-box ghash">
+              <div class="gcm-title">2. Integritas (GMAC)</div>
+              <div class="gcm-main">AAD (37 Byte)</div>
+              <div class="gcm-sub" style="color: var(--amber);">SHA-256(Hdr) || idx || end</div>
+            </div>
+            <span class="arrow">→</span>
+            <div class="gcm-box ghash">
+              <div class="gcm-title">Fungsi GHASH</div>
+              <div class="gcm-main">AAD + Ciphertext</div>
+              <span class="tag-badge">Kunci keaslian data</span>
+            </div>
+            <span class="arrow">→</span>
+            <div class="gcm-box out">
+              <div class="gcm-title">Output Verifikasi</div>
+              <div class="gcm-main">Auth Tag (16 Byte)</div>
+              <div class="gcm-sub" style="color: var(--accent);">128-bit GCM Tag</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SCENE 4 -->
+      <section class="scene" data-duration="9000" data-subtitle="Header 58 byte menyimpan parameter format. SHA-256(Header) dan urutan chunk diikat ke AAD sehingga manipulasi 1 byte atau pemotongan file langsung terdeteksi.">
+        <h1 class="scene-title">Struktur <span>Header 58B</span> &amp; Anti-Tampering</h1>
+        <div class="binary-bar">
+          <div class="seg seg-header">
+            <strong>HEADER (58B)</strong>
+            <span class="seg-tag" style="color: var(--amber);">"ENCCRYPT" · Argon2 · Salt · Nonce</span>
+          </div>
+          <div class="seg seg-chunk">
+            <strong>CHUNK 0</strong>
+            <span class="seg-tag">Ciphertext + Tag (16B)</span>
+          </div>
+          <div class="seg seg-chunk">
+            <strong>CHUNK 1</strong>
+            <span class="seg-tag">Ciphertext + Tag (16B)</span>
+          </div>
+          <div class="seg seg-chunk">
+            <strong>CHUNK N</strong>
+            <span class="seg-tag">Ciphertext + Tag (16B)</span>
+          </div>
+        </div>
+        <div class="aad-note">
+          <span>AAD = SHA-256(Header) || index || isFinal</span>
+          <span>•</span>
+          <span>Ubah 1 byte / potong chunk / password salah → Dekripsi Gagal</span>
+        </div>
+      </section>
+
+      <!-- SCENE 5 -->
+      <section class="scene" data-duration="7500" data-subtitle="Berkas .enc aman disimpan di Google Drive. Saat diunduh, parseHeader() membaca parameter dan decryptFile() memverifikasi keasliannya sebelum kembali utuh.">
+        <h1 class="scene-title">Aman di Drive, <span>Utuh Saat Dekripsi</span></h1>
+        <div class="flow">
+          <div class="card">
+            <div class="card-label">Di Google Drive</div>
+            <div class="card-val">file.pdf.enc</div>
+            <div class="card-sub">Teracak AES-256-GCM</div>
+          </div>
+          <span class="arrow">→</span>
+          <div class="card highlight">
+            <div class="card-label">parseHeader()</div>
+            <div class="card-val">Cek "ENCCRYPT"</div>
+            <div class="card-sub">Verifikasi ukuran &amp; AAD</div>
+          </div>
+          <span class="arrow">→</span>
+          <div class="card highlight">
+            <div class="card-label">Hasil Dekripsi</div>
+            <div class="card-val">file.pdf</div>
+            <div class="card-sub">100% identik dengan asli</div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+
+    <div class="subtitle-wrap">
+      <p class="subtitle" id="subtitle"></p>
+      <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button type="button" id="prev-btn">← Sebelumnya</button>
+    <button type="button" class="primary" id="play-btn">Jeda</button>
+    <button type="button" id="next-btn">Berikutnya →</button>
+    <button type="button" id="restart-btn">Ulangi</button>
+  </div>
+</div>
+
+<script>
+  const scenes = Array.from(document.querySelectorAll(".scene"));
+  const stepCounter = document.getElementById("step-counter");
+  const subtitleEl = document.getElementById("subtitle");
+  const progressFill = document.getElementById("progress-fill");
+  const playBtn = document.getElementById("play-btn");
+  const prevBtn = document.getElementById("prev-btn");
+  const nextBtn = document.getElementById("next-btn");
+  const restartBtn = document.getElementById("restart-btn");
+
+  let index = 0;
+  let playing = true;
+  let elapsed = 0;
+  let lastTick = performance.now();
+
+  // Bangun grid 4 lane x 8 blok untuk animasi Argon2id
+  const argonMatrixEl = document.getElementById("argon-matrix");
+  const argonIterEl = document.getElementById("argon-iter");
+  const matrixCols = 8;
+  const matrixRows = 4;
+  const matrixCells = [];
+
+  for (let r = 0; r < matrixRows; r++) {
+    const lbl = document.createElement("span");
+    lbl.className = "lane-lbl";
+    lbl.textContent = `Lane ${r}`;
+    argonMatrixEl.appendChild(lbl);
+    for (let c = 0; c < matrixCols; c++) {
+      const cell = document.createElement("div");
+      cell.className = "mcell";
+      argonMatrixEl.appendChild(cell);
+      matrixCells.push({ r, c, el: cell });
+    }
+  }
+
+  function updateArgonMatrix(sceneElapsed, dur) {
+    const progress = Math.min(0.999, sceneElapsed / dur);
+    const totalPasses = 3;
+    const passFloat = progress * totalPasses;
+    const currentIter = Math.min(totalPasses, Math.floor(passFloat) + 1);
+    const colFloat = (passFloat - Math.floor(passFloat)) * matrixCols;
+    const activeCol = Math.floor(colFloat);
+
+    argonIterEl.textContent = `Iterasi ${currentIter} / 3`;
+    for (const item of matrixCells) {
+      const isActive = item.c === activeCol;
+      const isFilled = currentIter > 1 || item.c < activeCol;
+      item.el.classList.toggle("active-mix", isActive);
+      item.el.classList.toggle("filled", !isActive && isFilled);
+    }
+  }
+
+  function showScene(i) {
+    index = (i + scenes.length) % scenes.length;
+    elapsed = 0;
+    scenes.forEach((s, idx) => s.classList.toggle("active", idx === index));
+    stepCounter.textContent = `Adegan ${index + 1} / ${scenes.length}`;
+    subtitleEl.textContent = scenes[index].dataset.subtitle || "";
+    progressFill.style.width = "0%";
+    if (scenes[index].id === "scene-argon2") {
+      updateArgonMatrix(0, Number(scenes[index].dataset.duration) || 10500);
+    }
+  }
+
+  function tick(now) {
+    const dt = now - lastTick;
+    lastTick = now;
+
+    if (playing) {
+      const dur = Number(scenes[index].dataset.duration) || 8000;
+      elapsed += dt;
+      const pct = Math.min(100, (elapsed / dur) * 100);
+      progressFill.style.width = `${pct}%`;
+
+      if (scenes[index].id === "scene-argon2") {
+        updateArgonMatrix(elapsed, dur);
+      }
+
+      if (elapsed >= dur) {
+        showScene(index + 1);
+      }
+    }
+    requestAnimationFrame(tick);
+  }
+
+  playBtn.addEventListener("click", () => {
+    playing = !playing;
+    playBtn.textContent = playing ? "Jeda" : "Putar";
+  });
+  prevBtn.addEventListener("click", () => showScene(index - 1));
+  nextBtn.addEventListener("click", () => showScene(index + 1));
+  restartBtn.addEventListener("click", () => {
+    playing = true;
+    playBtn.textContent = "Jeda";
+    showScene(0);
+  });
+
+  showScene(0);
+  requestAnimationFrame(tick);
+</script>
+</body>
+</html>
